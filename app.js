@@ -507,11 +507,12 @@
   async function checkBackendHealth() {
     const isLocalHost =
       window.location.protocol === "file:" || isLocalOnlyUrl(new URL(window.location.href));
+    const isGitHubPages = window.location.hostname.endsWith(".github.io");
     if (isLocalHost) {
       document.getElementById("file-protocol-warning").classList.remove("hidden");
     }
 
-    if (window.location.protocol === "file:") {
+    if (window.location.protocol === "file:" || isGitHubPages) {
       state.smtpSupported = false;
       document.getElementById("smtp-unavailable-banner").classList.remove("hidden");
       return;
