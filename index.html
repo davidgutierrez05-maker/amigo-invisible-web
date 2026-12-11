@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amigo Invisible — Sorteo Secreto</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-decor" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+  </div>
+
+  <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <main class="container">
+    <header class="hero">
+      <div class="badge">🎁 Sorteo 100% Secreto</div>
+      <h1>Amigo Invisible</h1>
+      <p id="hero-subtitle">
+        Añade los nombres y correos, elige cómo repartir los resultados y nadie sabrá quién le ha tocado a quién.
+      </p>
+    </header>
+
+    <!-- VISTA PARTICIPANTE (cuando se entra con ?p=...) -->
+    <section id="reveal-view" class="card reveal-card hidden" aria-live="polite">
+      <div class="reveal-header">
+        <span class="gift-icon" id="gift-icon">🎁</span>
+        <h2 id="reveal-event-title">Amigo Invisible</h2>
+        <p class="greeting">¡Hola, <strong id="reveal-giver-name">Participante</strong>!</p>
+      </div>
+
+      <div id="reveal-locked" class="reveal-stage">
+        <p class="muted">Asegúrate de que nadie más esté mirando tu pantalla antes de abrir tu regalo.</p>
+        <button id="btn-open-gift" class="btn btn-primary btn-large" type="button">
+          ✨ Descubrir a quién regalo
+        </button>
+      </div>
+
+      <div id="reveal-unlocked" class="reveal-stage hidden">
+        <p class="label-small">Te ha tocado hacer un regalo a:</p>
+        <div class="target-box">
+          <span id="reveal-target-name" class="target-name">---</span>
+        </div>
+
+        <ul id="reveal-details" class="event-details-list hidden"></ul>
+
+        <p class="secret-note">🤫 ¡Guarda el secreto hasta el día del intercambio!</p>
+      </div>
+
+      <div class="reveal-footer">
+        <a href="?" class="link-subtle">← Crear un nuevo sorteo</a>
+      </div>
+    </section>
+
+    <!-- VISTA ORGANIZADOR -->
+    <div id="organizer-view">
+      <!-- Paso 1: Participantes -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>1. Participantes</h2>
+            <p class="muted">Por defecto hay 5 huecos listos, pero puedes añadir o quitar personas.</p>
+          </div>
+          <div class="header-actions">
+            <button id="btn-fill-demo" class="btn btn-ghost btn-sm" type="button">Rellenar ejemplo</button>
+            <button id="btn-add-participant" class="btn btn-secondary btn-sm" type="button">+ Añadir persona</button>
+          </div>
+        </div>
+
+        <div id="participants-list" class="participants-list"></div>
+
+        <details class="exclusions-box">
+          <summary>⚙️ Reglas opcionales (quién NO puede regalar a quién)</summary>
+          <div class="exclusions-content">
+            <p class="muted">Útil para parejas o personas que ya se regalaron el año pasado.</p>
+            <div class="exclusion-builder">
+              <select id="excl-from" aria-label="Quien regala"></select>
+              <span class="arrow">no puede regalar a</span>
+              <select id="excl-to" aria-label="Quien recibe"></select>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="excl-mutual" checked />
+                Mutuo
+              </label>
+              <button id="btn-add-exclusion" class="btn btn-secondary btn-sm" type="button">Añadir regla</button>
+            </div>
+            <ul id="exclusions-list" class="chips-list"></ul>
+          </div>
+        </details>
+      </section>
+
+      <!-- Paso 2: Detalles del evento -->
+      <section class="card">
+        <h2>2. Detalles del regalo (opcional)</h2>
+        <div class="grid-3">
+          <div class="field">
+            <label for="event-title">Nombre del sorteo</label>
+            <input id="event-title" type="text" placeholder="Ej. Amigo Invisible Navidad" value="Amigo Invisible" />
+          </div>
+          <div class="field">
+            <label for="event-budget">Presupuesto</label>
+            <input id="event-budget" type="text" placeholder="Ej. 20 € máximo" />
+          </div>
+          <div class="field">
+            <label for="event-date">Fecha de entrega</label>
+            <input id="event-date" type="text" placeholder="Ej. 24 de diciembre" />
+          </div>
+        </div>
+        <div class="field" style="margin-top: 12px;">
+          <label for="event-notes">Mensaje o pista para todos</label>
+          <input id="event-notes" type="text" placeholder="Ej. Quedamos a las 20:00 en casa de Ana" />
+        </div>
+      </section>
+
+      <!-- Paso 3: Modo de reparto -->
+      <section class="card">
+        <h2>3. ¿Cómo quieres repartir los resultados?</h2>
+
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-mode="links" role="tab" aria-selected="true" type="button">
+            🔗 Enlaces secretos
+          </button>
+          <button class="tab" data-mode="email" role="tab" aria-selected="false" type="button">
+            ✉️ Enviar por correo automático
+          </button>
+          <button class="tab" data-mode="local" role="tab" aria-selected="false" type="button">
+            📱 Mismo dispositivo
+          </button>
+        </div>
+
+        <!-- MODO 1: ENLACES SECRETOS -->
+        <div id="panel-links" class="tab-panel active">
+          <p class="muted">
+            Genera <strong>un enlace personal para cada persona</strong>. Tú envías cada enlace por <strong>WhatsApp</strong> o correo sin mostrar los emparejamientos en pantalla. Al abrir su enlace, cada persona ve su resultado.
+          </p>
+          <div id="file-protocol-warning" class="alert alert-warning hidden">
+            Esta página está abierta desde una dirección local. Para que otras personas puedan abrir los enlaces, publica <code>index.html</code>, <code>styles.css</code> y <code>app.js</code> en un hosting público gratuito como <a href="https://app.netlify.com/drop" target="_blank" rel="noopener noreferrer">Netlify Drop</a>. Después, pega abajo la dirección <code>https://...</code> que te dé el hosting. No uses <code>localhost</code> ni una IP local: solo funcionan en tu dispositivo o red.
+          </div>
+          <div class="grid-2" style="margin-top: 14px;">
+            <div class="field">
+              <label for="links-base-url">URL pública de la página</label>
+              <input id="links-base-url" type="url" placeholder="https://tu-web.netlify.app/" />
+            </div>
+            <div class="field">
+              <label for="wa-country-code">Prefijo WhatsApp si no pones + (ej. 34 España)</label>
+              <input id="wa-country-code" type="text" value="34" placeholder="34" />
+            </div>
+          </div>
+          <div class="action-bar">
+            <button id="btn-generate-links" class="btn btn-primary btn-large" type="button">
+              🎲 Realizar sorteo y crear enlaces
+            </button>
+          </div>
+          <div id="links-results" class="results-area hidden"></div>
+        </div>
+
+        <!-- MODO 2: ENVÍO AUTOMÁTICO SMTP -->
+        <div id="panel-email" class="tab-panel hidden">
+          <p class="muted">
+            El servidor realiza el sorteo en secreto y manda automáticamente un correo a cada participante con el nombre de su amigo invisible. <strong>Nadie ve los emparejamientos en pantalla.</strong>
+          </p>
+
+          <div id="smtp-unavailable-banner" class="alert alert-warning hidden">
+            <strong>Servidor local no detectado.</strong> Para enviar correos automáticos desde esta página, abre una terminal en la carpeta del proyecto y ejecuta:
+            <pre><code>python3 server.py</code></pre>
+            Luego abre <a href="http://127.0.0.1:8080" target="_blank" rel="noopener">http://127.0.0.1:8080</a>.
+          </div>
+
+          <div class="smtp-box">
+            <div class="grid-2">
+              <div class="field">
+                <label for="smtp-preset">Proveedor rápido</label>
+                <select id="smtp-preset">
+                  <option value="gmail">Gmail (smtp.gmail.com:587)</option>
+                  <option value="outlook">Outlook / Hotmail (smtp-mail.outlook.com:587)</option>
+                  <option value="custom">Otro servidor SMTP</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="smtp-from-name">Nombre del remitente</label>
+                <input id="smtp-from-name" type="text" placeholder="Ej. Amigo Invisible" value="Amigo Invisible" />
+              </div>
+            </div>
+
+            <div class="grid-3" style="margin-top: 12px;">
+              <div class="field">
+                <label for="smtp-host">Servidor SMTP</label>
+                <input id="smtp-host" type="text" value="smtp.gmail.com" />
+              </div>
+              <div class="field">
+                <label for="smtp-port">Puerto</label>
+                <input id="smtp-port" type="number" value="587" />
+              </div>
+              <div class="field">
+                <label for="smtp-security">Seguridad</label>
+                <select id="smtp-security">
+                  <option value="starttls">STARTTLS (587)</option>
+                  <option value="ssl">SSL/TLS (465)</option>
+                  <option value="none">Sin cifrado</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid-2" style="margin-top: 12px;">
+              <div class="field">
+                <label for="smtp-user">Tu correo (usuario SMTP)</label>
+                <input id="smtp-user" type="email" placeholder="tucorreo@gmail.com" />
+              </div>
+              <div class="field">
+                <label for="smtp-pass">Contraseña de aplicación</label>
+                <input id="smtp-pass" type="password" placeholder="xxxx xxxx xxxx xxxx" />
+              </div>
+            </div>
+
+            <p class="hint">
+              💡 En Gmail, activa la verificación en 2 pasos y crea una <strong>Contraseña de aplicación</strong> en tu cuenta de Google. No uses tu contraseña habitual.
+            </p>
+          </div>
+
+          <div class="action-bar">
+            <button id="btn-dry-run" class="btn btn-secondary" type="button">
+              🧪 Probar sorteo (sin enviar correos)
+            </button>
+            <button id="btn-send-emails" class="btn btn-primary btn-large" type="button">
+              ✉️ Sortear y enviar correos ahora
+            </button>
+          </div>
+
+          <div id="email-status" class="results-area hidden"></div>
+        </div>
+
+        <!-- MODO 3: PRESENCIAL MISMO DISPOSITIVO -->
+        <div id="panel-local" class="tab-panel hidden">
+          <p class="muted">
+            Ideal si estáis todos juntos. Se realiza el sorteo y cada persona pulsa su nombre por turnos para ver su resultado en secreto.
+          </p>
+          <div class="action-bar">
+            <button id="btn-start-local" class="btn btn-primary btn-large" type="button">
+              🎭 Iniciar sorteo presencial
+            </button>
+          </div>
+          <div id="local-stage" class="results-area hidden"></div>
+        </div>
+      </section>
+    </div>
+
+    <div id="global-toast" class="toast hidden" role="status"></div>
+  </main>
+
+  <footer class="footer">
+    <p>Hecho con ❤️ para vuestro Amigo Invisible · Ningún resultado se guarda en la nube.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
